@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title> Klasik Sudoku (200+ Bölüm)</title>
+<style>
+:root{--sz:50px;--bg:#ffffff;--panel:#f8fafc;--bd:#1e293b;--sub:#cbd5e1;--pr:#0f172a;--red:#dc2626;--blue:#0284c7}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:#0f172a}
+body{display:flex;flex-direction:column}
+header{background:#ffffff;color:#0f172a;border-bottom:2px solid #e2e8f0;padding:8px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;flex-shrink:0}
+.brand{font-weight:900;font-size:15px;display:flex;align-items:center;gap:6px;color:#0f172a}
+.brand input{width:54px;padding:4px 6px;border-radius:6px;border:1.5px solid #94a3b8;font-weight:800;font-size:13px;text-align:center;color:#0f172a;background:#f8fafc}
+.ctrls{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+select,button{border:1.5px solid #cbd5e1;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;background:#fff;color:#0f172a}
+select:focus,button:active{border-color:#0f172a}
+.bs{background:#0f172a;color:#fff;border-color:#0f172a}
+.ba{background:#fef08a;border-color:#eab308;color:#0f172a}
+.tm{background:#f1f5f9;border:1.5px solid #cbd5e1;padding:5px 9px;border-radius:6px;font-family:monospace;font-size:13px;font-weight:800;color:#0f172a}
+.bar{background:#f8fafc;border-bottom:1px solid #e2e8f0;border-top:1px solid #e2e8f0;padding:7px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px;flex-shrink:0}
+.ct{font-size:13px;font-weight:700;color:#334155}
+.cm{background:#e2e8f0;color:#0f172a;padding:3px 9px;border-radius:12px;font-size:11px;white-space:nowrap;font-weight:800}
+#wrap{flex:1 1 auto;display:flex;align-items:center;justify-content:center;overflow:auto;padding:12px;background:#ffffff}
+#grid{display:grid;grid-template-columns:repeat(9,var(--sz));background:#1e293b;border:3px solid #1e293b;user-select:none;border-radius:4px;overflow:hidden;box-shadow:0 4px 20px rgba(15,23,42,.08)}
+.c{width:var(--sz);height:var(--sz);background:#ffffff;border-right:1px solid var(--sub);border-bottom:1px solid var(--sub);display:flex;align-items:center;justify-content:center;font-size:calc(var(--sz)*0.52);font-weight:700;cursor:pointer;position:relative;transition:background .08s}
+.c.br{border-right:3px solid #1e293b}.c.bb{border-bottom:3px solid #1e293b}
+.c.nr{border-right:none}.c.nb{border-bottom:none}
+.c.giv{color:#0f172a;font-weight:800}.c.usr{color:var(--blue);font-weight:700}
+.c.rel{background:#f1f5f9}.c.same{background:#e0f2fe}.c.cur{background:#bae6fd;outline:2px solid var(--blue);z-index:2}
+.c.err{background:#fecaca!important;color:#b91c1c!important;outline:2px solid #dc2626!important}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);width:100%;height:100%;padding:2px;font-size:calc(var(--sz)*0.21);font-weight:700;color:#64748b;line-height:1}
+.notes span{display:flex;align-items:center;justify-content:center}
+#kb{background:#f8fafc;border-top:1px solid #e2e8f0;padding:8px 6px;display:flex;justify-content:center;gap:5px;flex-shrink:0;flex-wrap:wrap}
+.k{background:#ffffff;color:#0f172a;border:1.5px solid #cbd5e1;border-radius:8px;padding:10px 0;width:40px;font-size:17px;font-weight:800;box-shadow:0 1px 2px rgba(0,0,0,.05);text-align:center}
+.k:active{background:#e2e8f0}.k.w{width:60px;background:#f1f5f9;font-size:13px}
+.k.done{opacity:.35}
+#win{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);align-items:center;justify-content:center;z-index:99;padding:16px}
+.mc{background:#fff;padding:24px;border-radius:14px;text-align:center;max-width:320px;width:100%;box-shadow:0 10px 25px rgba(0,0,0,.2)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">SUDOKU # <input id="lvlIn" type="number" min="1" max="999" value="1" onchange="goLvl(this.value)" onkeyup="if(event.key==='Enter')goLvl(this.value)"> <span style="font-size:12px;color:#64748b;font-weight:700">/ 200</span></div>
+  <div class="ctrls">
+    <select id="diff"><option value="kolay">Kolay</option><option value="orta" selected>Orta</option><option value="zor">Zor</option></select>
+    <button onclick="zm(-6)">-</button>
+    <button onclick="zm(0)">100%</button>
+    <button onclick="zm(6)">+</button>
+    <button id="noteBtn" onclick="togNote()">Not: Kapalı</button>
+    <button onclick="hint()">İpucu</button>
+    <div class="tm" id="tm">00:00</div>
+    <button onclick="prv()">⬅ Önceki</button>
+    <button class="bs" onclick="nxt()">Sonraki ➔</button>
+  </div>
+</header>
+<div class="bar"><div class="ct" id="tct">Bir kare seçin ve 1-9 arası rakam girin.</div><div class="cm" id="tcm">Kalan: 0</div></div>
+<div id="wrap"><div id="grid"></div></div>
+<div class="bar"><div class="ct" id="bct">Her satır, sütun ve 3×3 bölgede 1-9 rakamları birer kez yer almalıdır.</div><div class="cm" id="bcm">Hazır</div></div>
+<div id="kb"></div>
+<div id="win"><div class="mc"><h2 style="color:#0f172a;margin-bottom:8px">🎉 Tebrikler!</h2><p id="wst" style="margin-bottom:16px;color:#334155"></p><button class="bs" style="font-size:15px;padding:10px 20px" onclick="nxt()">Sonraki Bölüm ➔</button></div></div>
+<script>
+let lvl=1,sz=50,tmr=null,sec=0,selR=0,selC=0,noteMode=false;
+let sol=[],giv=[],usr=[],nts=[];
+const SAVED={};
+function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shf(a,fn){const c=[...a];for(let i=c.length-1;i>0;i--){const j=Math.floor(fn()*(i+1));[c[i],c[j]]=[c[j],c[i]]}return c}
+function genSudoku(diff){
+  const off=diff==='kolay'?10000:diff==='orta'?20000:30000;
+  const fn=rng(lvl*7919+off);
+  const nums=shf([1,2,3,4,5,6,7,8,9],fn);
+  const pat=(r,c)=>(r*3+Math.floor(r/3)+c)%9;
+  let b=Array.from({length:9},(_,r)=>Array.from({length:9},(_,c)=>nums[pat(r,c)]));
+  const rb=shf([0,1,2],fn),cb=shf([0,1,2],fn);
+  let ro=[],co=[];
+  rb.forEach(g=>shf([0,1,2],fn).forEach(x=>ro.push(g*3+x)));
+  cb.forEach(g=>shf([0,1,2],fn).forEach(x=>co.push(g*3+x)));
+  sol=ro.map(r=>co.map(c=>b[r][c]));
+  giv=sol.map(r=>[...r]);
+  const holes=diff==='kolay'?34:diff==='orta'?46:55;
+  const cells=shf(Array.from({length:81},(_,i)=>i),fn);
+  for(let i=0;i<holes;i++){const idx=cells[i];giv[Math.floor(idx/9)][idx%9]=0}
+  usr=giv.map(r=>[...r]);
+  nts=Array.from({length:9},()=>Array.from({length:9},()=>[]));
+}
+function saveCur(){
+  if(usr.length)SAVED[document.getElementById('diff').value+'_'+lvl]=JSON.stringify({usr,nts,sec});
+}
+function init(){
+  document.getElementById('win').style.display='none';
+  const el=document.getElementById('lvlIn');if(el)el.value=lvl;
+  const df=document.getElementById('diff').value;
+  genSudoku(df);
+  clearInterval(tmr);sec=0;
+  const st=SAVED[df+'_'+lvl];
+  if(st){const d=JSON.parse(st);usr=d.usr;nts=d.nts;sec=d.sec||0}
+  document.getElementById('tm').textContent=fmt(sec);
+  tmr=setInterval(()=>{sec++;document.getElementById('tm').textContent=fmt(sec)},1000);
+  rnd();
+}
+function rnd(){
+  const ge=document.getElementById('grid');ge.innerHTML='';
+  const sv=usr[selR][selC];
+  let rem=0,cnt=Array(10).fill(0);
+  for(let r=0;r<9;r++)for(let c=0;c<9;c++){
+    const val=usr[r][c];
+    if(val===sol[r][c])cnt[val]++;else rem++;
+    const v=document.createElement('div');
+    v.className='c'+(c===2||c===5?' br':'')+(r===2||r===5?' bb':'')+(c===8?' nr':'')+(r===8?' nb':'');
+    const isGiv=giv[r][c]!==0;
+    if(isGiv)v.classList.add('giv');
+    else if(val!==0){v.classList.add('usr');if(val!==sol[r][c])v.classList.add('err')}
+    if(r===selR||c===selC||(Math.floor(r/3)===Math.floor(selR/3)&&Math.floor(c/3)===Math.floor(selC/3)))v.classList.add('rel');
+    if(sv!==0&&val===sv)v.classList.add('same');
+    if(r===selR&&c===selC)v.classList.add('cur');
+    if(val!==0)v.textContent=val;
+    else if(nts[r][c].length){
+      const nd=document.createElement('div');nd.className='notes';
+      for(let n=1;n<=9;n++){const sp=document.createElement('span');sp.textContent=nts[r][c].includes(n)?n:'';nd.appendChild(sp)}
+      v.appendChild(nd);
+    }
+    v.onclick=()=>{selR=r;selC=c;rnd()};
+    ge.appendChild(v);
+  }
+  for(let n=1;n<=9;n++){
+    const btn=document.getElementById('key_'+n);
+    if(btn)btn.classList.toggle('done',cnt[n]>=9);
+  }
+  const dfTxt={kolay:'Kolay',orta:'Orta',zor:'Zor'}[document.getElementById('diff').value];
+  document.getElementById('tct').textContent=`Seviye: ${dfTxt} • Seçili Kare: ${selR+1}. Satır, ${selC+1}. Sütun`;
+  document.getElementById('tcm').textContent=`Kalan: ${rem}`;
+  document.getElementById('bcm').textContent=rem===0?'✅ Tamamlandı':`${81-rem} / 81`;
+}
+function inp(n){
+  if(giv[selR][selC]!==0)return;
+  if(n===0){usr[selR][selC]=0;nts[selR][selC]=[];saveCur();rnd();return}
+  if(noteMode&&usr[selR][selC]===0){
+    const arr=nts[selR][selC],ix=arr.indexOf(n);
+    if(ix===-1)arr.push(n);else arr.splice(ix,1);
+    saveCur();rnd();return;
+  }
+  usr[selR][selC]=n;nts[selR][selC]=[];
+  for(let i=0;i<9;i++){
+    nts[selR][i]=nts[selR][i].filter(x=>x!==n);
+    nts[i][selC]=nts[i][selC].filter(x=>x!==n);
+  }
+  saveCur();rnd();chkWin();
+}
+function chkWin(){
+  for(let r=0;r<9;r++)for(let c=0;c<9;c++)if(usr[r][c]!==sol[r][c])return;
+  clearInterval(tmr);
+  document.getElementById('wst').textContent=`Sudoku #${lvl} (${fmt(sec)}) başarıyla tamamlandı!`;
+  document.getElementById('win').style.display='flex';
+}
+function hint(){
+  if(giv[selR][selC]!==0)return;
+  usr[selR][selC]=sol[selR][selC];nts[selR][selC]=[];saveCur();rnd();chkWin();
+}
+function togNote(){
+  noteMode=!noteMode;
+  const b=document.getElementById('noteBtn');
+  b.textContent=noteMode?'Not: Açık':'Not: Kapalı';
+  b.className=noteMode?'ba':'';
+}
+function rnd(){
+  const ge=document.getElementById('grid');ge.innerHTML='';
+  const sv=usr[selR][selC];
+  let rem=0,cnt=Array(10).fill(0);
+  for(let r=0;r<9;r++)for(let c=0;c<9;c++){
+    const val=usr[r][c];
+    if(val===sol[r][c])cnt[val]++;else rem++;
+    const v=document.createElement('div');
+    v.className='c'+(c===2||c===5?' br':'')+(r===2||r===5?' bb':'')+(c===8?' nr':'')+(r===8?' nb':'');
+    const isGiv=giv[r][c]!==0;
+    if(isGiv)v.classList.add('giv');
+    else if(val!==0){v.classList.add('usr');if(val!==sol[r][c])v.classList.add('err')}
+    if(r===selR||c===selC||(Math.floor(r/3)===Math.floor(selR/3)&&Math.floor(c/3)===Math.floor(selC/3)))v.classList.add('rel');
+    if(sv!==0&&val===sv)v.classList.add('same');
+    if(r===selR&&c===selC)v.classList.add('cur');
+    if(val!==0)v.textContent=val;
+    else if(nts[r][c].length){
+      const nd=document.createElement('div');nd.className='notes';
+      for(let n=1;n<=9;n++){const sp=document.createElement('span');sp.textContent=nts[r][c].includes(n)?n:'';nd.appendChild(sp)}
+      v.appendChild(nd);
+    }
+    v.onclick=()=>{selR=r;selC=c;rnd()};
+    ge.appendChild(v);
+  }
+  for(let n=1;n<=9;n++){
+    const btn=document.getElementById('key_'+n);
+    if(btn)btn.classList.toggle('done',cnt[n]>=9);
+  }
+  const dfTxt={kolay:'Kolay',orta:'Orta',zor:'Zor'}[document.getElementById('diff').value];
+  document.getElementById('tct').textContent=`Seviye: ${dfTxt} • Seçili Kare: ${selR+1}. Satır, ${selC+1}. Sütun`;
+  document.getElementById('tcm').textContent=`Kalan: ${rem}`;
+  document.getElementById('bcm').textContent=rem===0?'✅ Tamamlandı':`${81-rem} / 81`;
+}
+function inp(n){
+  if(giv[selR][selC]!==0)return;
+  if(n===0){usr[selR][selC]=0;nts[selR][selC]=[];saveCur();rnd();return}
+  if(noteMode&&usr[selR][selC]===0){
+    const arr=nts[selR][selC],ix=arr.indexOf(n);
+    if(ix===-1)arr.push(n);else arr.splice(ix,1);
+    saveCur();rnd();return;
+  }
+  usr[selR][selC]=n;nts[selR][selC]=[];
+  for(let i=0;i<9;i++){
+    nts[selR][i]=nts[selR][i].filter(x=>x!==n);
+    nts[i][selC]=nts[i][selC].filter(x=>x!==n);
+  }
+  saveCur();rnd();chkWin();
+}
+function chkWin(){
+  for(let r=0;r<9;r++)for(let c=0;c<9;c++)if(usr[r][c]!==sol[r][c])return;
+  clearInterval(tmr);
+  document.getElementById('wst').textContent=`Sudoku #${lvl} (${fmt(sec)}) başarıyla tamamlandı!`;
+  document.getElementById('win').style.display='flex';
+}
+function hint(){
+  if(giv[selR][selC]!==0)return;
+  usr[selR][selC]=sol[selR][selC];nts[selR][selC]=[];saveCur();rnd();chkWin();
+}
+function togNote(){
+  noteMode=!noteMode;
+  const b=document.getElementById('noteBtn');
+  b.textContent=noteMode?'Not: Açık':'Not: Kapalı';
+  b.className=noteMode?'ba':'';
+}
+function zm(d){sz=d===0?50:Math.max(34,Math.min(72,sz+d));document.documentElement.style.setProperty('--sz',sz+'px')}
+function fmt(s){return`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`}
+function goLvl(v){const n=parseInt(v,10);if(!isNaN(n)&&n>=1){saveCur();lvl=n;init()}}
+function prv(){if(lvl>1){saveCur();lvl--;init()}}
+function nxt(){saveCur();lvl++;init()}
+[1,2,3,4,5,6,7,8,9,'SİL'].forEach(k=>{
+  const b=document.createElement('button');b.type='button';
+  b.className=k==='SİL'?'k w':'k';b.textContent=k;
+  if(k!=='SİL')b.id='key_'+k;
+  b.onclick=e=>{e.preventDefault();inp(k==='SİL'?0:k)};
+  document.getElementById('kb').appendChild(b);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key>='1'&&e.key<='9'){e.preventDefault();inp(parseInt(e.key,10))}
+  else if(e.key==='Backspace'||e.key==='Delete'||e.key==='0'){e.preventDefault();inp(0)}
+  else if(e.key==='ArrowUp'&&selR>0){selR--;rnd()}
+  else if(e.key==='ArrowDown'&&selR<8){selR++;rnd()}
+  else if(e.key==='ArrowLeft'&&selC>0){selC--;rnd()}
+  else if(e.key==='ArrowRight'&&selC<8){selC++;rnd()}
+});
+document.getElementById('diff').addEventListener('change',()=>{lvl=1;init()});
+init();
+</script>
+</body>
+</html>
